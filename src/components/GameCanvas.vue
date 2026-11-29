@@ -5,7 +5,15 @@ import { waitForPageResources } from '../boot-tasks.js';
 const app = inject('app'), canvas = ref(null), emit = defineEmits(['ready']);
 const { copy } = app;
 let engine;
+function releaseEngine() {
+  if (!engine) return;
+  const current = engine;
+  engine = null;
+  current.dispose();
+  if (window.__pelicanTest === current) delete window.__pelicanTest;
+}
 onMounted(async () => {
+  window.addEventListener('pagehide', releaseEngine);
   try {
     // Nonblocking production CSS must apply before measuring the scene and preview.
     await waitForPageResources(window);
@@ -17,7 +25,7 @@ onMounted(async () => {
     app.error.value = { title: 'errorTitle', description: 'errorHelp', detail: error.message };
   }
 });
-onUnmounted(() => { engine?.dispose(); if (window.__pelicanTest === engine) delete window.__pelicanTest; });
+onUnmounted(() => { window.removeEventListener('pagehide', releaseEngine); releaseEngine(); });
 </script>
 
 <template><canvas id="scene" ref="canvas" :aria-label="copy.canvas" tabindex="-1"></canvas></template>
