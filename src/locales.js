@@ -24,6 +24,12 @@ export const messages = {
     readError: '无法读取存档，本次将从海岸出发', writeError: '浏览器未允许保存进度，本次游玩不受影响', preferencesError: '浏览器未允许保存设置，刷新后将恢复默认设置',
     audioError: '浏览器无法启用音效', audioResume: '音效未能启动，请再次点击音效按钮',
     stageToast: '第 {number} 关 · {name}', firstTip: '← → 变道 · ↑ 跳跃 · ↓ 低头', rideTip: '保持节奏，向终点出发', shieldHit: '护盾挡住了碰撞', hit: '哎哟！还剩 {hp} 点体力', exhausted: '单车需要休息一下', pickup: '获得护盾 · 抵挡一次碰撞', finish: '终点',
+    cameraLabel: '切换视角', cameraHint: '按 V 切换 3D 视角',
+    cameras: { chase: '追尾视角', action: '低空冲刺', cockpit: '第一人称', cinematic: '电影斜拍', drone: '航拍俯瞰' },
+    homeViews: { hero: '主角特写', orbit: '360° 环绕', scenic: '风景大片' },
+    orbitTip: '拖拽背景 360° 旋转 · 滚轮缩放 · 点击鹈鹕互动',
+    garageBtn: '3D 车库改装',
+    allStopsBtn: '12 站地图',
   },
   en: {
     brand: 'Pelican Pedal', logo: 'A pelican riding a bicycle', title: 'Pelican Pedal Run · Free 3D Cycling Game',
@@ -48,6 +54,12 @@ export const messages = {
     readError: 'Your save could not be read; this ride starts at the coast', writeError: 'Your browser could not save progress; you can keep playing', preferencesError: 'Your browser could not save settings; defaults will return after a reload',
     audioError: 'Your browser could not start audio', audioResume: 'Audio could not resume; click the sound button again',
     stageToast: 'Route {number} · {name}', firstTip: '← → Steer · ↑ Jump · ↓ Duck', rideTip: 'Find your rhythm and ride to the finish', shieldHit: 'Your shield blocked the collision', hit: 'Ouch! {hp} health left', exhausted: 'This little bike needs a rest', pickup: 'Shield collected · Blocks one collision', finish: 'FINISH',
+    cameraLabel: 'Switch Camera', cameraHint: 'Press V to switch 3D view',
+    cameras: { chase: 'Chase', action: 'Low Sprint', cockpit: 'First-Person', cinematic: 'Cinematic', drone: 'Drone Top' },
+    homeViews: { hero: 'Hero Close', orbit: '360° Orbit', scenic: 'Scenic Wide' },
+    orbitTip: 'Drag sky to 360° orbit · Scroll zoom · Tap pelican',
+    garageBtn: '3D Garage',
+    allStopsBtn: '12 Stops',
   },
 };
 

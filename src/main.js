@@ -5,6 +5,7 @@ import App from './App.vue';
 import { failBoot } from './boot.js';
 import './styles/base.css';
 import './styles/game.css';
+import './styles/home-outfits.css';
 import './styles/responsive.css';
 
 config.autoAddCss = false;

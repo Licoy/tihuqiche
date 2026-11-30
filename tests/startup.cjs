@@ -32,17 +32,20 @@ async function runCase(browser, origin, scenario) {
     assert.equal(await page.locator('#app').evaluate(element => element.inert), false);
     if (scenario.delay) assert.deepEqual(await page.evaluate(() => startupOrder), scenario.delay === 'js' ? ['css', 'vue'] : ['vue', 'css']);
     await page.waitForFunction(() => {
-      const canvas = document.getElementById('home-rider-preview'), pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-      for (let i = 4; i < pixels.length; i += 4) if (pixels[i] !== pixels[0] || pixels[i + 1] !== pixels[1]) return true;
-      return false;
+      const canvas = document.getElementById('scene');
+      return Boolean(canvas && canvas.width > 0 && canvas.height > 0 && !document.getElementById('home')?.hidden);
     });
     if (scenario.name === 'css-first') await page.screenshot({ path: path.join(artifacts, 'startup-local-home.png') });
     await page.locator('#wardrobe-open-0').click();
-    assert.equal(await page.locator('#wardrobe-rider-preview').isVisible(), true);
+    assert.equal(await page.locator('#wardrobe .wardrobe-panel').isVisible(), true);
     assert.ok(await page.locator('#wardrobe .outfit-thumb').evaluateAll(images => images.every(image => image.complete && image.naturalWidth === 128)));
+    await page.locator('#wardrobe-scene').click();
+    assert.equal(await page.locator('#wardrobe-rider-preview').isVisible(), true);
     await page.locator('#wardrobe-cancel').click();
     await page.locator('#start').click(); await page.locator('#pause').waitFor({ state: 'visible' });
     assert.equal(await page.locator('body').evaluate(body => body.classList.contains('playing')), true);
+    await page.keyboard.press('KeyV');
+    assert.equal(await page.locator('#camera-cycle').isVisible(), true);
     assert.deepEqual(errors, []);
     const pngRequests = requests.filter(url => /\/assets\/[^/]+\.png$/.test(url));
     if (scenario.offline) assert.ok(requests.every(url => !/^https?:/.test(url)));

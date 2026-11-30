@@ -25,6 +25,7 @@ export function createGame(canvas, app) {
   let homePreviewCanvas = null, wardrobePreviewCanvas = null, previewDestination = null;
   let resolveReady, rejectReady, readySettled = false, disposed = false;
   let prevJumpY = [0, 0];
+  let homeHopClock = 0;
   const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
 
   function settleReady(error) {
@@ -299,8 +300,47 @@ export function createGame(canvas, app) {
 
   function pokeHomePreview() {
     homePreview.poke?.();
+    homeHopClock = 0.72;
+    const riderX = innerWidth < 701 && innerHeight > 500 ? 0 : (app.wardrobeOpen.value ? -1.1 : 1.1);
+    world.vfx?.emit?.('jump', { x: riderX, y: 0, z: 0 });
     if (sound.audio?.state === 'running') tone('jump');
+    app.onHomePoke?.();
   }
+
+  function setCameraMode(mode) {
+    const modes = cameraControl.modes || ['chase', 'action', 'cockpit', 'cinematic', 'drone'];
+    if (!modes.includes(mode)) return false;
+    if (app.cameraMode) app.cameraMode.value = mode;
+    if (sound.audio?.state === 'running') tone('move');
+    return true;
+  }
+
+  function cycleCameraMode() {
+    const modes = cameraControl.modes || ['chase', 'action', 'cockpit', 'cinematic', 'drone'];
+    const current = app.cameraMode?.value || 'chase';
+    const next = modes[(modes.indexOf(current) + 1) % modes.length];
+    return setCameraMode(next);
+  }
+
+  function setHomeView(preset) {
+    const views = cameraControl.homeViews || ['hero', 'orbit', 'scenic'];
+    if (!views.includes(preset)) return false;
+    if (app.homeView) app.homeView.value = preset;
+    cameraControl.applyHomePreset?.(preset);
+    if (sound.audio?.state === 'running') tone('move');
+    return true;
+  }
+
+  function cycleHomeView() {
+    const views = cameraControl.homeViews || ['hero', 'orbit', 'scenic'];
+    const current = app.homeView?.value || 'hero';
+    const next = views[(views.indexOf(current) + 1) % views.length];
+    return setHomeView(next);
+  }
+
+  function orbitCamera(dx, dy) { cameraControl.orbitDrag?.(dx, dy); }
+  function orbitCameraEnd() { cameraControl.orbitEnd?.(); }
+  function zoomCamera(delta) { cameraControl.orbitZoom?.(delta); }
 
   function rotateWardrobePreview(delta) {
     homePreview.rotate(delta);
@@ -309,7 +349,9 @@ export function createGame(canvas, app) {
 
   function renderPlayers(dt, homePreviewVisible) {
     if (game.mode === 'paused') dt = 0;
-    const home = game.mode === 'home', seat = app.wardrobeOpen.value ? previewSeat : 0;
+    if (homeHopClock > 0) homeHopClock = Math.max(0, homeHopClock - dt);
+    const hopPhase = homeHopClock > 0 ? Math.sin((homeHopClock / 0.72) * Math.PI) : 0;
+    const home = game.mode === 'home', seat = app.wardrobeOpen.value ? previewSeat : (game.gameMode === 'duo' ? game.homePreviewPlayer : 0);
     riders.forEach((model, i) => {
       const p = game.players[i], visible = home ? i === seat && !homePreviewVisible : Boolean(p) && p.status === 'running';
       model.rider.visible = visible && (home || p.invincible <= 0 || Math.floor(p.invincible * 12) % 2 === 0);
@@ -323,19 +365,21 @@ export function createGame(canvas, app) {
       if (!home) prevJumpY[i] = p.jumpY;
       const other = game.players[1 - i];
       const offset = !home && other?.status === 'running' && p.lane === other.lane && Math.abs(p.distance - other.distance) < 3 ? (i === 0 ? -0.55 : 0.55) : 0;
+      const homeJump = home ? hopPhase * 0.78 : 0;
       model.rider.position.set(
         home ? (innerWidth < 701 && innerHeight > 500 && (!app.wardrobeOpen.value || innerHeight > innerWidth) ? 0 : app.wardrobeOpen.value ? -1.1 : 1.1) : p.x + offset,
-        home ? 0 : p.jumpY,
+        home ? homeJump : p.jumpY,
         home ? 0 : game.distance - p.distance,
       );
       model.rider.rotation.y = home ? -0.28 : T.MathUtils.damp(model.rider.rotation.y, -((p.lane - 1) * 3.4 - p.x) * 0.07, 12, dt);
-      model.rider.rotation.z = home ? Math.sin(clockTime * 1.1) * 0.025 : T.MathUtils.damp(model.rider.rotation.z, -((p.lane - 1) * 3.4 - p.x) * 0.1, 12, dt);
+      model.rider.rotation.z = home ? Math.sin(clockTime * 1.1) * 0.028 : T.MathUtils.damp(model.rider.rotation.z, -((p.lane - 1) * 3.4 - p.x) * 0.1, 12, dt);
       if (game.mode !== 'paused') {
         model.animateRider({
           dt, time: clockTime, moving: home || game.mode === 'playing',
-          jumpY: home ? 0 : p.jumpY, duck: !home && p.duck > 0,
-          speed: home ? 4 : p.speed, boosting: !home && p.boosting,
-          steering: home ? 0 : model.rider.rotation.y,
+          jumpY: home ? homeJump : p.jumpY, duck: !home && p.duck > 0,
+          speed: home ? (homeHopClock > 0 ? 12 : 5.2) : p.speed,
+          boosting: home ? homeHopClock > 0.14 : p.boosting,
+          steering: home ? Math.sin(clockTime * 0.7) * 0.08 : model.rider.rotation.y,
         });
       }
     });
@@ -403,6 +447,8 @@ export function createGame(canvas, app) {
     selectMode, selectLevel, previewRider, restoreRiders,
     attachHomePreview, attachWardrobePreview, rotateWardrobePreview,
     setHomePreviewPlayer, rotateHomePreview, setHomePreviewAuto, pokeHomePreview,
+    setCameraMode, cycleCameraMode, setHomeView, cycleHomeView,
+    orbitCamera, orbitCameraEnd, zoomCamera,
     applySettings, previewSound: () => sound.preview(),
     get entities() { return course.entities; },
     get soundEnabled() { return app.soundEnabled.value; },

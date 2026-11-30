@@ -36,22 +36,52 @@ export function bindInput(canvas, api) {
    return;
   }
   if(overlay)return;
+  if(event.code==='KeyV'||event.code==='KeyC'){
+   if(game.mode==='playing'){event.preventDefault();api.cycleCameraMode?.();return}
+   if(game.mode==='home'&&event.code==='KeyV'){event.preventDefault();api.cycleHomeView?.();return}
+  }
   if(['Space','Enter'].includes(event.code)&&target.closest('button,a,[role="button"]'))return;
   const command=keyboardAction(event.code,game.gameMode);
   if(game.mode==='playing'&&command){event.preventDefault();action(command)}
   if(game.mode==='home'&&['Enter','Space'].includes(event.code)){event.preventDefault();api.startLevel(app.selected.value)}
  },options);
- let touchStart=null;
+ let touchStart=null,orbitDrag=null;
  canvas.addEventListener('pointerdown',event=>{
-  if(game.mode==='playing'&&!app.helpOpen.value&&!app.wardrobeOpen.value&&!app.settingsOpen.value){touchStart={x:event.clientX,y:event.clientY,id:event.pointerId};canvas.setPointerCapture(event.pointerId)}
+  if(app.helpOpen.value||app.settingsOpen.value)return;
+  if(game.mode==='playing'&&!app.wardrobeOpen.value){
+   touchStart={x:event.clientX,y:event.clientY,id:event.pointerId};canvas.setPointerCapture(event.pointerId);
+  } else if(game.mode==='home'){
+   orbitDrag={x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,moved:0,id:event.pointerId};
+   canvas.setPointerCapture(event.pointerId);
+  }
+ },options);
+ canvas.addEventListener('pointermove',event=>{
+  if(!orbitDrag||orbitDrag.id!==event.pointerId)return;
+  const dx=event.clientX-orbitDrag.lastX,dy=event.clientY-orbitDrag.lastY;
+  orbitDrag.lastX=event.clientX;orbitDrag.lastY=event.clientY;
+  orbitDrag.moved+=Math.hypot(dx,dy);
+  api.orbitCamera?.(dx,dy);
  },options);
  canvas.addEventListener('pointerup',event=>{
+  if(orbitDrag&&orbitDrag.id===event.pointerId){
+   const wasTap=orbitDrag.moved<7;
+   orbitDrag=null;
+   api.orbitCameraEnd?.();
+   if(wasTap&&!app.wardrobeOpen.value)api.pokeHomePreview?.();
+   return;
+  }
   if(!touchStart||touchStart.id!==event.pointerId)return;
   const dx=event.clientX-touchStart.x,dy=event.clientY-touchStart.y;touchStart=null;
   if(Math.max(Math.abs(dx),Math.abs(dy))<23)return;
   action({playerId:0,type:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'duck':'jump'});
  },options);
- canvas.addEventListener('pointercancel',()=>{touchStart=null},options);
+ canvas.addEventListener('pointercancel',()=>{touchStart=null;if(orbitDrag){orbitDrag=null;api.orbitCameraEnd?.()}},options);
+ canvas.addEventListener('wheel',event=>{
+  if(game.mode==='home'&&!app.helpOpen.value&&!app.settingsOpen.value){
+   event.preventDefault();
+   api.zoomCamera?.(event.deltaY);
+  }
+ },{signal:controller.signal,passive:false});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()},options);
  window.addEventListener('blur',pauseGame,options);window.addEventListener('resize',api.world.resize,options);
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();pauseGame();app.error.value={title:'contextLost',description:'contextHelp'}},options);

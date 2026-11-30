@@ -25,10 +25,15 @@ const ready = ref(false), error = ref(null), toastData = ref(null);
 const toastElement = ref(null), toastHeight = ref(0);
 const selectedMode = ref('campaign'), saveWritable = ref(true), appearance = reactive(emptyAppearance());
 const isMobile = ref(false), wardrobeOpen = ref(false), wardrobeSeat = ref(0), wardrobeDraft = ref(null);
-const wardrobeScene = ref(false), wardrobeAuto = ref(true);
+const wardrobeScene = ref(true), wardrobeAuto = ref(true);
+const cameraMode = ref('chase');
+const homeView = ref('hero');
+const cameraBanner = ref('');
+const homePokeCount = ref(0);
+const homePokeActive = ref(false);
 const popups = ref([]);
 let popupSeq = 0;
-let engine, toastTimer, toastObserver, homePreviewCanvas = null, wardrobePreviewCanvas = null;
+let engine, toastTimer, toastObserver, cameraBannerTimer, homePokeTimer, homePreviewCanvas = null, wardrobePreviewCanvas = null;
 let resolveEngine;
 const engineConnected = new Promise(resolve => { resolveEngine = resolve; });
 const preferences = createPreferences(props.initialLocale, notify);
@@ -59,7 +64,21 @@ function pushPopup({ kind, label, playerId = 0 }) {
   const id = ++popupSeq;
   clearTimeout(popupTimer);
   popups.value = [{ id, kind, label, playerId }];
-  popupTimer = setTimeout(() => { popups.value = []; }, 720);
+  popupTimer = setTimeout(() => { popups.value = []; }, 760);
+}
+
+function showCameraBanner(label) {
+  clearTimeout(cameraBannerTimer);
+  cameraBanner.value = label;
+  cameraBannerTimer = setTimeout(() => { cameraBanner.value = ''; }, 1500);
+}
+
+function onHomePoke() {
+  homePokeCount.value += 1;
+  homePokeActive.value = false;
+  requestAnimationFrame(() => { homePokeActive.value = true; });
+  clearTimeout(homePokeTimer);
+  homePokeTimer = setTimeout(() => { homePokeActive.value = false; }, 1900);
 }
 
 const toastMessage = computed(() => {
@@ -82,6 +101,7 @@ const app = {
   state, save, selected, helpOpen, soundEnabled, hitFlash, ready, error, copy, t, levelName, notify, clearToast, closeHelp,
   settings, setSetting, settingsError, settingsOpen, openSettings, closeSettings,
   activeBiome, popups, pushPopup,
+  cameraMode, homeView, cameraBanner, homePokeCount, homePokeActive, onHomePoke,
   ...preferences,
   selectLevel: index => engine.selectLevel(index), startLevel: index => engine.startLevel(index),
   selectMode: mode => engine.selectMode(mode), startRun: options => engine.startRun(options),
@@ -92,13 +112,21 @@ const app = {
   rotateHomePreview: delta => engine.rotateHomePreview(delta),
   setHomePreviewAuto: enabled => engine.setHomePreviewAuto(enabled),
   pokeHomePreview: () => engine?.pokeHomePreview?.(),
+  setCameraMode: mode => {
+    if (engine?.setCameraMode?.(mode)) showCameraBanner(copy.value.cameras[mode]);
+  },
+  cycleCameraMode: () => {
+    if (engine?.cycleCameraMode?.()) showCameraBanner(copy.value.cameras[cameraMode.value]);
+  },
+  setHomeView: preset => { engine?.setHomeView?.(preset); },
+  cycleHomeView: () => { engine?.cycleHomeView?.(); },
   endRun: () => engine.endRun(), previewRider: options => engine.previewRider(options),
   goHome: () => engine.goHome(), pauseGame: () => engine.pauseGame(), resumeGame: () => engine.resumeGame(),
   action: payload => engine.action(payload), toggleSound: () => engine.toggleSound(), previewSound: () => engine.previewSound(),
 };
 function openWardrobe(seat) {
   wardrobeSeat.value = seat; wardrobeDraft.value = { ...appearance.players[seat] };
-  wardrobeScene.value = false; wardrobeAuto.value = true; wardrobeOpen.value = true;
+  wardrobeScene.value = true; wardrobeAuto.value = true; wardrobeOpen.value = true;
   engine.previewRider({ playerId: seat, config: wardrobeDraft.value });
 }
 function cancelWardrobe() { engine.restoreRiders(); wardrobeOpen.value = false; wardrobeDraft.value = null; }
@@ -112,11 +140,14 @@ provide('app', app);
 function connected(value) { engine = value; engine.attachHomePreview(homePreviewCanvas); engine.attachWardrobePreview(wardrobePreviewCanvas); ready.value = true; resolveEngine(); }
 watch(dark, value => {
   document.documentElement.dataset.theme = value ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value ? '#0d2233' : '#a8e3dc');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value ? '#0b1826' : '#7acbd0');
   engine?.setAppearance();
 });
 watch(locale, () => engine?.setLanguage());
 watch(settings, () => engine?.applySettings(), { deep: true });
+watch(cameraMode, mode => {
+  if (state.mode === 'playing') showCameraBanner(copy.value.cameras[mode]);
+});
 watch(error, value => {
   if (value) failBoot(new Error(value.detail || copy.value[value.description]), {
     ...copy.value, errorTitle: copy.value[value.title], errorHelp: copy.value[value.description],
@@ -124,7 +155,7 @@ watch(error, value => {
 }, { flush: 'sync' });
 watch(() => state.mode, mode => {
   document.body.classList.toggle('playing', mode !== 'home');
-  if (mode !== 'playing') { clearTimeout(popupTimer); popups.value = []; }
+  if (mode !== 'playing') { clearTimeout(popupTimer); popups.value = []; clearTimeout(cameraBannerTimer); cameraBanner.value = ''; }
 });
 onMounted(async () => {
   toastObserver = new ResizeObserver(() => { toastHeight.value = toastElement.value.offsetHeight; });
@@ -144,7 +175,11 @@ onMounted(async () => {
   await nextTick();
   if (!error.value) await finishBoot(engine, copy.value);
 });
-onUnmounted(() => { toastObserver.disconnect(); preferences.dispose(); clearToast(); document.body.classList.remove('playing'); });
+onUnmounted(() => {
+  toastObserver.disconnect(); preferences.dispose(); clearToast();
+  clearTimeout(cameraBannerTimer); clearTimeout(homePokeTimer);
+  document.body.classList.remove('playing');
+});
 </script>
 
 <template>

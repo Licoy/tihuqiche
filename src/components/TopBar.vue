@@ -2,10 +2,10 @@
 import { inject } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faGithub } from '@fortawesome/free-brands-svg-icons';
-import { faVolumeHigh, faVolumeXmark, faSun, faMoon, faDesktop, faPause, faGear } from '@fortawesome/free-solid-svg-icons';
+import { faVolumeHigh, faVolumeXmark, faSun, faMoon, faDesktop, faPause, faGear, faVideo } from '@fortawesome/free-solid-svg-icons';
 import logo from '../assets/pelican-mark.png';
 
-const { state, copy, theme, locale, soundEnabled, setTheme, setLocale, toggleSound, pauseGame, openSettings } = inject('app');
+const { state, copy, theme, locale, soundEnabled, cameraMode, setTheme, setLocale, toggleSound, pauseGame, openSettings, cycleCameraMode } = inject('app');
 const themeIcons = { system: faDesktop, light: faSun, dark: faMoon };
 </script>
 
@@ -16,6 +16,18 @@ const themeIcons = { system: faDesktop, light: faSun, dark: faMoon };
       <div><div class="brand-name">{{ copy.brand }}</div><div class="brand-sub">tihuqiche.com</div></div>
     </div>
     <nav class="top-actions" :aria-label="copy.brand">
+      <button
+        v-if="state.mode === 'playing'"
+        id="camera-cycle"
+        class="small-btn camera-pill"
+        :aria-label="`${copy.cameraLabel}: ${copy.cameras[cameraMode]}`"
+        :title="copy.cameraHint"
+        @click="cycleCameraMode"
+      >
+        <FontAwesomeIcon :icon="faVideo" aria-hidden="true" />
+        <span class="camera-pill-name">{{ copy.cameras[cameraMode] }}</span>
+        <kbd>V</kbd>
+      </button>
       <a id="github" class="small-btn github-link" :hidden="state.mode !== 'home'" href="https://github.com/Licoy/tihuqiche" target="_blank" rel="noopener noreferrer" :aria-label="copy.github" :title="copy.github">
         <FontAwesomeIcon :icon="faGithub" /><span>GitHub</span>
       </a>
