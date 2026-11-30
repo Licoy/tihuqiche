@@ -86,38 +86,39 @@ export function createCourse(world, state) {
     g.position.set((lane - 1) * 3.4, 0, -at);
     obstacleRoot.add(g);
     if (type === 'fish') {
-      orb('#ffc942', [0, 0, 0], [0.34, 0.21, 0.14], g);
-      mesh('cone', '#f5a922', { p: [0.39, 0, 0], s: [0.22, 0.32, 0.08], r: [0, 0, Math.PI / 2], parent: g });
-      orb('#3b3622', [-0.17, 0.045, 0.12], [0.032, 0.036, 0.022], g);
+      // Sculpted smooth golden tropical fish (LatheGeometry body + crescent tail)
+      mesh('fishBody', '#ffc942', { p: [0, 0, 0], s: [0.38, 0.24, 0.16], parent: g });
+      mesh('fishTail', '#f5a922', { p: [0.43, 0, 0], s: [0.34, 0.36, 0.08], parent: g });
+      orb('#1f2620', [-0.18, 0.05, 0.125], [0.036, 0.04, 0.025], g);
       g.position.y = height;
     } else if (type === 'shield') {
-      mesh('torus', '#69f7d6', { s: [0.48, 0.48, 0.48], parent: g });
-      mesh('ico', '#c2ffec', { s: [0.24, 0.3, 0.15], parent: g });
+      mesh('torus', '#69f7d6', { s: [0.5, 0.5, 0.5], parent: g });
+      mesh('gemCrest', '#c2ffec', { s: [0.28, 0.38, 0.22], parent: g });
       g.position.y = 1.7;
     } else if (type === 'item') {
-      box('#3a88b5', [0, 1.35, 0], [0.84, 0.84, 0.84], g);
+      mesh('softBox', '#3a88b5', { p: [0, 1.35, 0], s: [0.88, 0.88, 0.88], parent: g });
       const m = marker(faQuestion, '#258a7b');
-      m.position.y = 2.18;
+      m.position.y = 2.22;
       g.add(m);
     } else if (type === 'hurdle') {
-      for (const x of [-0.98, 0.98]) box('#9c724b', [x, 0.62, 0], [0.18, 1.2, 0.26], g);
-      box('#f07d51', [0, 0.83, 0], [2.38, 0.48, 0.28], g);
-      for (const x of [-0.8, 0, 0.8]) box('#fff4d2', [x, 0.83, 0.15], [0.28, 0.46, 0.038], g);
+      for (const x of [-0.98, 0.98]) mesh('cylinder', '#9c724b', { p: [x, 0.62, 0], s: [0.1, 1.2, 0.1], parent: g });
+      mesh('softBox', '#f07d51', { p: [0, 0.83, 0], s: [2.42, 0.5, 0.3], parent: g });
+      for (const x of [-0.8, 0, 0.8]) mesh('roundedBox', '#fff4d2', { p: [x, 0.83, 0.155], s: [0.28, 0.44, 0.04], parent: g });
       const m = marker(faArrowUp, '#e66c3e');
       m.position.y = 1.78;
       g.add(m);
     } else if (type === 'gate') {
-      for (const x of [-1.18, 1.18]) box('#367576', [x, 1.6, 0], [0.17, 3.2, 0.24], g);
-      box('#238d91', [0, 3.03, 0], [2.66, 0.52, 0.38], g);
-      for (const x of [-0.94, 0.94]) box('#d9f7e0', [x, 3.03, 0.2], [0.16, 0.49, 0.032], g);
+      for (const x of [-1.18, 1.18]) mesh('cylinder', '#367576', { p: [x, 1.6, 0], s: [0.11, 3.2, 0.11], parent: g });
+      mesh('softBox', '#238d91', { p: [0, 3.03, 0], s: [2.7, 0.54, 0.4], parent: g });
+      for (const x of [-0.94, 0.94]) mesh('roundedBox', '#d9f7e0', { p: [x, 3.03, 0.205], s: [0.16, 0.46, 0.036], parent: g });
       const m = marker(faArrowDown, '#237f82');
       m.position.y = 3.84;
       g.add(m);
     } else {
-      box('#bf8855', [0, 1.4, 0], [2.22, 2.8, 1.66], g);
-      for (const y of [0.17, 1.4, 2.64]) box('#e3b87e', [0, y, 0.86], [2.25, 0.17, 0.1], g);
-      for (const x of [-0.97, 0.97]) box('#edc68c', [x, 1.4, 0.89], [0.16, 2.76, 0.13], g);
-      const diagonal = box('#dda96b', [0, 1.4, 0.91], [0.16, 3.1, 0.12], g);
+      mesh('roundedBox', '#bf8855', { p: [0, 1.4, 0], s: [2.24, 2.8, 1.68], parent: g });
+      for (const y of [0.17, 1.4, 2.64]) mesh('roundedBox', '#e3b87e', { p: [0, y, 0.86], s: [2.26, 0.17, 0.11], parent: g });
+      for (const x of [-0.97, 0.97]) mesh('roundedBox', '#edc68c', { p: [x, 1.4, 0.89], s: [0.16, 2.74, 0.13], parent: g });
+      const diagonal = mesh('roundedBox', '#dda96b', { p: [0, 1.4, 0.91], s: [0.16, 3.05, 0.12], parent: g });
       diagonal.rotation.z = 0.61;
       const m = marker(faArrowsLeftRight, '#8c653e');
       m.position.y = 3.54;

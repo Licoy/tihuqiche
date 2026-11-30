@@ -44,7 +44,7 @@ export function createWorld(canvas) {
   rimLight.position.set(22, 16, -42);
   scene.add(rimLight);
 
-  const { mesh, box, orb, rod, material, geos, mats } = createModelPrimitives(scene);
+  const { mesh, box, rbox, orb, rod, material, geos, mats } = createModelPrimitives(scene);
 
   // Atmospheric Sky Dome
   const skyDome = createSkyDome();
@@ -136,16 +136,18 @@ export function createWorld(canvas) {
   });
 
   const laneMarks = instances('#fbf5dc', stripes);
-  const roadStuds = instances(studMat, studs);
-  const curbMarks = instances('#ea7f5a', curbs);
-  const railPosts = instances('#fff6de', posts);
-  const bridgePiers = instances('#b9a788', piers);
+  const roadStuds = instances(studMat, studs, geos.roundedBox);
+  const curbMarks = instances('#ea7f5a', curbs, geos.roundedBox);
+  const railPosts = instances('#fff6de', posts.map(p => ({ p: p.p, s: [0.095, p.s[1], 0.095] })), geos.cylinder);
+  const bridgePiers = instances('#b9a788', piers.map(p => ({ p: p.p, s: [0.28, p.s[1], 0.28] })), geos.cylinder);
   instances('#f6ebd0', [-5.27, 5.27].map(x => ({ p: [x, -0.02, -120], s: [0.28, 0.26, 300] })));
 
-  // Top & mid sleek causeway railings
+  // Top & mid sleek tubular causeway railings
   for (const x of [-5.6, 5.6]) {
-    box('#f3ead2', [x, 0.88, -120], [0.13, 0.12, 300]).castShadow = false;
-    box('#dfd3b5', [x, 0.46, -120], [0.07, 0.07, 300]).castShadow = false;
+    const topRail = mesh('cylinder', '#f3ead2', { p: [x, 0.88, -120], s: [0.072, 300, 0.072], r: [Math.PI / 2, 0, 0], shadow: false });
+    topRail.receiveShadow = true;
+    const midRail = mesh('cylinder', '#dfd3b5', { p: [x, 0.46, -120], s: [0.042, 300, 0.042], r: [Math.PI / 2, 0, 0], shadow: false });
+    midRail.receiveShadow = true;
   }
 
   // Stylized drifting volumetric cloud puffs in mid-high sky
@@ -179,8 +181,8 @@ export function createWorld(canvas) {
     }
   }
 
-  // Scenery (12 destinations + skyline + living details)
-  const { decor, skyline, life } = createScenery({ scene, box, orb, rod, mesh });
+  // Scenery (12 destinations + skyline + living details — beveled rbox replaces harsh pixel blocks)
+  const { decor, skyline, life } = createScenery({ scene, box: rbox, orb, rod, mesh });
 
   // Distant sculpted horizon islands & coastal lighthouse (natural routes 0..4)
   const islands = new T.Group();
@@ -254,10 +256,10 @@ export function createWorld(canvas) {
     roughness: 0.3,
   });
   for (const x of [-4.9, 4.9]) {
-    box('#fff5dc', [x, 3.3, 0], [0.42, 6.6, 0.45], finish);
-    box('#eb6b45', [x, 1.4, 0], [0.5, 0.42, 0.52], finish);
-    box('#eb6b45', [x, 3.6, 0], [0.5, 0.42, 0.52], finish);
-    box('#285d56', [x, 0.28, 0], [0.95, 0.56, 0.95], finish);
+    mesh('cylinder', '#fff5dc', { p: [x, 3.3, 0], s: [0.24, 6.6, 0.24], parent: finish });
+    mesh('torus', '#eb6b45', { p: [x, 1.4, 0], s: [0.27, 0.27, 0.35], r: [Math.PI / 2, 0, 0], parent: finish });
+    mesh('torus', '#eb6b45', { p: [x, 3.6, 0], s: [0.27, 0.27, 0.35], r: [Math.PI / 2, 0, 0], parent: finish });
+    rbox('#285d56', [x, 0.28, 0], [0.95, 0.56, 0.95], finish);
     const finial = new T.Mesh(geos.sphere, archGlowMat);
     finial.position.set(x, 6.85, 0);
     finial.scale.setScalar(0.32);
